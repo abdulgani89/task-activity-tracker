@@ -3,6 +3,7 @@ import { categoryRepository } from "@/server/repositories/category.repository";
 import { taskRepository } from "@/server/repositories/task.repository";
 import {
   CreateTaskInput,
+  ListTasksQuery,
   UpdateTaskInput,
 } from "@/server/validators/task.validator";
 
@@ -44,8 +45,32 @@ async function getOwnedTaskOrThrow(userId: string, taskId: string) {
 }
 
 export const taskService = {
-  async listTasks(userId: string) {
-    return taskRepository.findAllByUserId(userId);
+  async listTasks(userId: string, query: ListTasksQuery) {
+    const { items, totalItems } = await taskRepository.findManyPaginated({
+      userId,
+      search: query.search,
+      status: query.status,
+      priority: query.priority,
+      categoryId: query.categoryId,
+      sortBy: query.sortBy,
+      order: query.order,
+      page: query.page,
+      limit: query.limit,
+    });
+
+    const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / query.limit);
+
+    return {
+      items,
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        totalItems,
+        totalPages,
+        hasNextPage: query.page < totalPages,
+        hasPrevPage: query.page > 1 && totalPages > 0,
+      },
+    };
   },
 
   async getTaskDetail(userId: string, taskId: string) {

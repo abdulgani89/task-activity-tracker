@@ -6,6 +6,7 @@ import { requireAuth } from "@/server/middlewares/auth";
 import { taskService } from "@/server/services/task.service";
 import {
   createTaskSchema,
+  listTasksQuerySchema,
   updateTaskSchema,
 } from "@/server/validators/task.validator";
 
@@ -13,8 +14,22 @@ export const taskController = {
   async list(request: NextRequest) {
     try {
       const auth = await requireAuth(request);
-      const tasks = await taskService.listTasks(auth.userId);
-      return successResponse(tasks, "Daftar tugas berhasil diambil", 200);
+      const rawQuery = Object.fromEntries(
+        request.nextUrl.searchParams.entries()
+      );
+      const validatedQuery = listTasksQuerySchema.parse(rawQuery);
+
+      const { items, meta } = await taskService.listTasks(
+        auth.userId,
+        validatedQuery
+      );
+
+      return successResponse(
+        items,
+        "Daftar tugas berhasil diambil",
+        200,
+        meta
+      );
     } catch (error) {
       return handleApiError(error);
     }
