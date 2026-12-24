@@ -47,10 +47,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((toast) => {
           const styles =
             toast.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              ? "border-emerald-200 bg-white text-slate-900"
               : toast.type === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-900"
+                ? "border-rose-200 bg-white text-slate-900"
                 : "border-slate-200 bg-white text-slate-900";
+
+          const iconColor =
+            toast.type === "success"
+              ? "text-emerald-600"
+              : toast.type === "error"
+                ? "text-rose-600"
+                : "text-blue-600";
 
           const Icon =
             toast.type === "success"
@@ -64,15 +71,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               key={toast.id}
               className={`flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all ${styles}`}
             >
-              <Icon className="mt-0.5 h-5 w-5 shrink-0" />
-              <p className="flex-1 text-sm font-medium">{toast.message}</p>
+              <Icon
+                className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`}
+                strokeWidth={1.75}
+              />
+              <p className="flex-1 text-sm font-medium text-slate-800">
+                {toast.message}
+              </p>
               <button
                 type="button"
                 onClick={() => removeToast(toast.id)}
-                className="rounded p-0.5 opacity-70 hover:opacity-100"
+                className="rounded-lg p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
                 aria-label="Tutup notifikasi"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
           );

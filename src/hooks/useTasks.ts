@@ -2,36 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  TaskFilterState,
+  useDashboardWorkspace,
+} from "@/components/providers/DashboardWorkspaceProvider";
+import {
   CreateTaskPayload,
   taskApi,
-  TaskSortBy,
-  TaskSortOrder,
   UpdateTaskPayload,
 } from "@/services/task.service";
 import { ApiClientError } from "@/services/api-client";
-import { PaginationMeta, Task, TaskPriority, TaskStatus } from "@/types/api";
-
-export interface TaskFilterState {
-  search: string;
-  status: TaskStatus | "";
-  priority: TaskPriority | "";
-  categoryId: string;
-  sortBy: TaskSortBy;
-  order: TaskSortOrder;
-  page: number;
-  limit: number;
-}
-
-const DEFAULT_FILTERS: TaskFilterState = {
-  search: "",
-  status: "",
-  priority: "",
-  categoryId: "",
-  sortBy: "createdAt",
-  order: "desc",
-  page: 1,
-  limit: 10,
-};
+import { PaginationMeta, Task } from "@/types/api";
 
 const DEFAULT_META: PaginationMeta = {
   page: 1,
@@ -62,25 +42,28 @@ function getTaskErrorMessage(err: unknown) {
 }
 
 export function useTasks() {
+  const {
+    filters,
+    searchInput,
+    hasActiveFilters,
+    tasksRefreshTick,
+    setSearchInput,
+    setStatusFilter,
+    setPriorityFilter,
+    setCategoryFilter,
+    setSort,
+    setPage,
+    setLimit,
+    resetFilters,
+    refetchCategories,
+  } = useDashboardWorkspace();
+
   const [tasks, setTasks] = useState<Task[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>(DEFAULT_META);
-  const [searchInput, setSearchInput] = useState("");
-
-  const [filters, setFilters] = useState<TaskFilterState>(DEFAULT_FILTERS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const requestIdRef = useRef(0);
-  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const committedSearchRef = useRef("");
-
-  useEffect(() => {
-    return () => {
-      if (searchTimerRef.current) {
-        clearTimeout(searchTimerRef.current);
-      }
-    };
-  }, []);
 
   const fetchTasks = useCallback(async (currentFilters: TaskFilterState) => {
     const requestId = ++requestIdRef.current;
@@ -127,86 +110,7 @@ export function useTasks() {
           setIsLoading(false);
         }
       });
-  }, [filters]);
-
-  const updateFilters = useCallback(
-    (updater: (prev: TaskFilterState) => TaskFilterState) => {
-      setIsLoading(true);
-      setError(null);
-      setFilters(updater);
-    },
-    []
-  );
-
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      setSearchInput(value);
-      if (searchTimerRef.current) {
-        clearTimeout(searchTimerRef.current);
-      }
-
-      const trimmed = value.trim();
-      searchTimerRef.current = setTimeout(() => {
-        if (committedSearchRef.current === trimmed) return;
-        committedSearchRef.current = trimmed;
-        updateFilters((prev) => ({ ...prev, search: trimmed, page: 1 }));
-      }, 400);
-    },
-    [updateFilters]
-  );
-
-  const setStatusFilter = useCallback(
-    (status: TaskStatus | "") => {
-      updateFilters((prev) => ({ ...prev, status, page: 1 }));
-    },
-    [updateFilters]
-  );
-
-  const setPriorityFilter = useCallback(
-    (priority: TaskPriority | "") => {
-      updateFilters((prev) => ({ ...prev, priority, page: 1 }));
-    },
-    [updateFilters]
-  );
-
-  const setCategoryFilter = useCallback(
-    (categoryId: string) => {
-      updateFilters((prev) => ({ ...prev, categoryId, page: 1 }));
-    },
-    [updateFilters]
-  );
-
-  const setSort = useCallback(
-    (sortBy: TaskSortBy, order: TaskSortOrder) => {
-      updateFilters((prev) => ({ ...prev, sortBy, order, page: 1 }));
-    },
-    [updateFilters]
-  );
-
-  const setPage = useCallback(
-    (page: number) => {
-      updateFilters((prev) => ({ ...prev, page: Math.max(1, page) }));
-    },
-    [updateFilters]
-  );
-
-  const setLimit = useCallback(
-    (limit: number) => {
-      updateFilters((prev) => ({ ...prev, limit, page: 1 }));
-    },
-    [updateFilters]
-  );
-
-  const resetFilters = useCallback(() => {
-    if (searchTimerRef.current) {
-      clearTimeout(searchTimerRef.current);
-    }
-    committedSearchRef.current = "";
-    setSearchInput("");
-    setIsLoading(true);
-    setError(null);
-    setFilters(DEFAULT_FILTERS);
-  }, []);
+  }, [filters, tasksRefreshTick]);
 
   const refetch = useCallback(() => {
     return fetchTasks(filters);
@@ -215,39 +119,33 @@ export function useTasks() {
   const createTask = useCallback(
     async (payload: CreateTaskPayload) => {
       const response = await taskApi.create(payload);
-      await fetchTasks(filters);
+      await Promise.all([fetchTasks(filters), refetchCategories()]);
       return response.data;
     },
-    [fetchTasks, filters]
+    [fetchTasks, filters, refetchCategories]
   );
 
   const updateTask = useCallback(
     async (id: string, payload: UpdateTaskPayload) => {
       const response = await taskApi.update(id, payload);
-      await fetchTasks(filters);
+      await Promise.all([fetchTasks(filters), refetchCategories()]);
       return response.data;
     },
-    [fetchTasks, filters]
+    [fetchTasks, filters, refetchCategories]
   );
 
   const deleteTask = useCallback(
     async (id: string) => {
       await taskApi.remove(id);
       const isLastItemOnPage = tasks.length === 1 && filters.page > 1;
+      await refetchCategories();
       if (isLastItemOnPage) {
-        updateFilters((prev) => ({ ...prev, page: prev.page - 1 }));
+        setPage(filters.page - 1);
       } else {
         await fetchTasks(filters);
       }
     },
-    [fetchTasks, filters, tasks.length, updateFilters]
-  );
-
-  const hasActiveFilters = Boolean(
-    searchInput.trim() ||
-      filters.status ||
-      filters.priority ||
-      filters.categoryId
+    [fetchTasks, filters, refetchCategories, setPage, tasks.length]
   );
 
   return {
@@ -258,7 +156,7 @@ export function useTasks() {
     isLoading,
     error,
     hasActiveFilters,
-    setSearchInput: handleSearchChange,
+    setSearchInput,
     setStatusFilter,
     setPriorityFilter,
     setCategoryFilter,

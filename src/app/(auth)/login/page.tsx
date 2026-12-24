@@ -63,14 +63,16 @@ function LoginFormContent() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-xl font-bold text-slate-900">Masuk ke Akun</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+          Masuk ke Akun
+        </h1>
         <p className="mt-1 text-sm text-slate-500">
           Kelola tugas, kategori, dan pantau progres harian Anda.
         </p>
       </div>
 
       {generalError && (
-        <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
           {generalError}
         </div>
       )}
@@ -90,10 +92,10 @@ function LoginFormContent() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="nama@email.com"
-            className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition focus:ring-2 ${
+            className={`w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-2 ${
               fieldErrors.email
-                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
-                : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-100"
+                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                : "border-slate-200 focus:border-blue-600 focus:ring-blue-600/20"
             }`}
           />
           {fieldErrors.email && (
@@ -115,10 +117,10 @@ function LoginFormContent() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Masukkan password"
-            className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition focus:ring-2 ${
+            className={`w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-2 ${
               fieldErrors.password
-                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
-                : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-100"
+                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                : "border-slate-200 focus:border-blue-600 focus:ring-blue-600/20"
             }`}
           />
           {fieldErrors.password && (
@@ -129,18 +131,20 @@ function LoginFormContent() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isSubmitting && (
+            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+          )}
           {isSubmitting ? "Memproses..." : "Masuk"}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
         Belum punya akun?{" "}
         <Link
           href="/register"
-          className="font-semibold text-indigo-600 hover:text-indigo-700"
+          className="font-medium text-blue-600 hover:text-blue-700"
         >
           Daftar sekarang
         </Link>
@@ -154,7 +158,10 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+          <Loader2
+            className="h-5 w-5 animate-spin text-blue-600"
+            strokeWidth={1.75}
+          />
         </div>
       }
     >

@@ -6,17 +6,18 @@ export const STATUS_CONFIG: Record<
 > = {
   TODO: {
     label: "To Do",
-    badgeClass: "bg-slate-100 text-slate-700 ring-slate-200",
+    badgeClass: "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200",
     dotClass: "bg-slate-400",
   },
   IN_PROGRESS: {
     label: "In Progress",
-    badgeClass: "bg-amber-50 text-amber-700 ring-amber-200",
-    dotClass: "bg-amber-500",
+    badgeClass: "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20",
+    dotClass: "bg-blue-600",
   },
   DONE: {
     label: "Done",
-    badgeClass: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    badgeClass:
+      "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20",
     dotClass: "bg-emerald-500",
   },
 };
@@ -27,15 +28,15 @@ export const PRIORITY_CONFIG: Record<
 > = {
   LOW: {
     label: "Low",
-    badgeClass: "bg-sky-50 text-sky-700 ring-sky-200",
+    badgeClass: "bg-zinc-100 text-zinc-600",
   },
   MEDIUM: {
     label: "Medium",
-    badgeClass: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+    badgeClass: "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20",
   },
   HIGH: {
     label: "High",
-    badgeClass: "bg-rose-50 text-rose-700 ring-rose-200",
+    badgeClass: "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20",
   },
 };
 
@@ -55,6 +56,19 @@ export function formatDueDate(isoDate: string | null): string {
     month: "short",
     year: "numeric",
   }).format(new Date(year, month - 1, day));
+}
+
+export function formatDateTime(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return isoDate;
+
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }
 
 export function isTaskOverdue(

@@ -32,12 +32,12 @@ export function TaskPagination({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-        <span>
-          Menampilkan <strong className="text-slate-900">{startItem}</strong>–
-          <strong className="text-slate-900">{endItem}</strong> dari{" "}
-          <strong className="text-slate-900">{meta.totalItems}</strong> tugas
+    <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+        <span className="tabular-nums">
+          Menampilkan <strong className="font-semibold text-slate-900">{startItem}</strong>–
+          <strong className="font-semibold text-slate-900">{endItem}</strong> dari{" "}
+          <strong className="font-semibold text-slate-900">{meta.totalItems}</strong> tugas
         </span>
 
         <div className="flex items-center gap-1.5">
@@ -48,7 +48,7 @@ export function TaskPagination({
             id="limitSelect"
             value={meta.limit}
             onChange={(e) => onLimitChange(Number(e.target.value))}
-            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 outline-none focus:border-indigo-500"
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium tabular-nums text-slate-700 transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
           >
             <option value={5}>5</option>
             <option value={10}>10</option>
@@ -62,9 +62,9 @@ export function TaskPagination({
           type="button"
           disabled={!meta.hasPrevPage}
           onClick={() => onPageChange(meta.page - 1)}
-          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
           Sebelumnya
         </button>
 
@@ -74,10 +74,10 @@ export function TaskPagination({
               key={pageNum}
               type="button"
               onClick={() => onPageChange(pageNum)}
-              className={`h-8 min-w-8 rounded-lg px-2.5 text-xs font-semibold transition ${
+              className={`h-7 min-w-7 rounded-lg px-2 text-xs font-medium tabular-nums transition ${
                 pageNum === meta.page
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-700 hover:bg-slate-100"
+                  ? "bg-blue-600 text-white"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               }`}
             >
               {pageNum}
@@ -85,7 +85,7 @@ export function TaskPagination({
           ))}
         </div>
 
-        <span className="text-xs font-medium text-slate-600 sm:hidden">
+        <span className="text-xs font-medium tabular-nums text-slate-600 sm:hidden">
           Hal. {meta.page} / {meta.totalPages}
         </span>
 
@@ -93,10 +93,10 @@ export function TaskPagination({
           type="button"
           disabled={!meta.hasNextPage}
           onClick={() => onPageChange(meta.page + 1)}
-          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Berikutnya
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
         </button>
       </div>
     </div>

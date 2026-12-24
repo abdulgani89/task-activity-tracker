@@ -1,22 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   AlertCircle,
   ListTodo,
-  Loader2,
   Plus,
   RefreshCw,
   SearchX,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCategories } from "@/hooks/useCategories";
 import { useTasks } from "@/hooks/useTasks";
 import { TaskFilterBar } from "@/components/tasks/TaskFilterBar";
 import { TaskList } from "@/components/tasks/TaskList";
 import { TaskPagination } from "@/components/tasks/TaskPagination";
 import { TaskFormModal } from "@/components/tasks/TaskFormModal";
+import { TaskDetailDrawer } from "@/components/tasks/TaskDetailDrawer";
 import { ApiClientError } from "@/services/api-client";
 import { CreateTaskPayload } from "@/services/task.service";
 import { Task, TaskStatus } from "@/types/api";
@@ -45,10 +46,23 @@ export default function DashboardPage() {
     refetch,
     createTask,
     updateTask,
+    deleteTask,
   } = useTasks();
 
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const activeViewTitle = useMemo(() => {
+    if (filters.categoryId === "uncategorized") return "Tanpa Kategori";
+    if (filters.categoryId) {
+      const matched = categories.find((cat) => cat.id === filters.categoryId);
+      if (matched) return matched.name;
+    }
+    return "Semua Tugas";
+  }, [categories, filters.categoryId]);
 
   function openCreateModal() {
     setEditingTask(null);
@@ -83,27 +97,47 @@ export default function DashboardPage() {
     }
   }
 
+  async function handleConfirmDeleteTask() {
+    if (!deletingTask) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteTask(deletingTask.id);
+      if (detailTaskId === deletingTask.id) {
+        setDetailTaskId(null);
+      }
+      showToast(`Tugas "${deletingTask.title}" berhasil dihapus`, "success");
+      setDeletingTask(null);
+    } catch (err) {
+      const message =
+        err instanceof ApiClientError ? err.message : "Gagal menghapus tugas";
+      showToast(message, "error");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header Dashboard */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Daftar Tugas
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+            {activeViewTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Halo{user?.name ? `, ${user.name}` : ""}! Kelola progres tugas dan
-            tenggat waktu Anda di sini.
+          <p className="mt-1 text-sm text-slate-500">
+            Halo{user?.name ? `, ${user.name}` : ""}! Pantau progres tugas dan
+            tenggat waktu Anda dengan presisi.
           </p>
         </div>
 
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
         >
-          <Plus className="h-4 w-4" />
-          Tambah Tugas
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          Tugas Baru
         </button>
       </div>
 
@@ -125,25 +159,47 @@ export default function DashboardPage() {
         onResetFilters={resetFilters}
       />
 
-      {/* Loading State */}
+      {/* Loading State: 5 Skeleton Baris Compact List */}
       {isLoading && (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-16">
-          <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
-          <p className="mt-3 text-sm text-slate-500">Memuat daftar tugas...</p>
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="divide-y divide-slate-100">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="flex flex-col gap-3 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between"
+              >
+                <div className="flex flex-1 items-start gap-3">
+                  <div className="h-5 w-20 animate-pulse rounded-full bg-slate-100" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-4 w-2/3 animate-pulse rounded bg-slate-200" />
+                    <div className="h-3 w-1/2 animate-pulse rounded bg-slate-100" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-5 w-16 animate-pulse rounded-full bg-slate-100" />
+                  <div className="h-5 w-24 animate-pulse rounded bg-slate-100" />
+                  <div className="h-7 w-24 animate-pulse rounded-lg bg-slate-100" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
       {/* Error State */}
       {!isLoading && error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
-          <AlertCircle className="mx-auto h-8 w-8 text-rose-600" />
-          <p className="mt-2 text-sm font-semibold text-rose-900">{error}</p>
+        <div className="rounded-xl border border-rose-200 bg-white p-6 text-center shadow-xs">
+          <AlertCircle
+            className="mx-auto h-7 w-7 text-rose-600"
+            strokeWidth={1.75}
+          />
+          <p className="mt-2 text-sm font-medium text-slate-900">{error}</p>
           <button
             type="button"
             onClick={refetch}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-rose-700 shadow-xs ring-1 ring-rose-200 hover:bg-rose-50"
+            className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
             Coba Lagi
           </button>
         </div>
@@ -151,12 +207,12 @@ export default function DashboardPage() {
 
       {/* Empty State */}
       {!isLoading && !error && tasks.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+        <div className="rounded-xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center shadow-xs">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
             {hasActiveFilters ? (
-              <SearchX className="h-6 w-6" />
+              <SearchX className="h-5 w-5" strokeWidth={1.75} />
             ) : (
-              <ListTodo className="h-6 w-6" />
+              <ListTodo className="h-5 w-5" strokeWidth={1.75} />
             )}
           </div>
           <h2 className="mt-4 text-base font-semibold text-slate-900">
@@ -166,7 +222,7 @@ export default function DashboardPage() {
           </h2>
           <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
             {hasActiveFilters
-              ? "Coba ubah kata kunci pencarian atau reset filter untuk melihat tugas lainnya."
+              ? "Tidak ditemukan tugas yang sesuai dengan kata kunci atau filter Anda."
               : "Tambahkan tugas pertama Anda untuk mulai melacak progres dan aktivitas."}
           </p>
           <div className="mt-5">
@@ -174,7 +230,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
               >
                 Reset Filter
               </button>
@@ -182,9 +238,9 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" strokeWidth={1.75} />
                 Buat Tugas Pertama
               </button>
             )}
@@ -199,6 +255,8 @@ export default function DashboardPage() {
             tasks={tasks}
             onEdit={openEditModal}
             onQuickStatusChange={handleQuickStatusChange}
+            onViewDetail={(task) => setDetailTaskId(task.id)}
+            onDelete={(task) => setDeletingTask(task)}
           />
           <TaskPagination
             meta={meta}
@@ -208,6 +266,15 @@ export default function DashboardPage() {
         </>
       )}
 
+      {/* Slide-Over Detail Tugas & Timeline Activity Log */}
+      <TaskDetailDrawer
+        taskId={detailTaskId}
+        onClose={() => setDetailTaskId(null)}
+        onEdit={openEditModal}
+        onDelete={(task) => setDeletingTask(task)}
+        onQuickStatusChange={handleQuickStatusChange}
+      />
+
       {/* Modal Tambah / Edit Tugas */}
       <TaskFormModal
         isOpen={isFormModalOpen}
@@ -215,6 +282,17 @@ export default function DashboardPage() {
         categories={categories}
         onClose={() => setIsFormModalOpen(false)}
         onSubmit={handleSaveTask}
+      />
+
+      {/* Dialog Konfirmasi Hapus Tugas */}
+      <ConfirmDialog
+        isOpen={Boolean(deletingTask)}
+        title={`Hapus tugas "${deletingTask?.title || ""}"?`}
+        description={`Tugas "${deletingTask?.title || ""}" beserta seluruh riwayat aktivitasnya akan dihapus secara permanen dan tidak dapat dikembalikan.`}
+        confirmLabel="Ya, Hapus Tugas"
+        isLoading={isDeleting}
+        onCancel={() => setDeletingTask(null)}
+        onConfirm={handleConfirmDeleteTask}
       />
     </div>
   );

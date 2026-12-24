@@ -4,10 +4,13 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "Task & Activity Tracker",
+  title: "TaskTracker — Precision Task & Activity Manager",
   description: "Aplikasi manajemen tugas, kategori, dan riwayat aktivitas.",
 };
 
