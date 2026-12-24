@@ -2,9 +2,8 @@
 
 Aplikasi web manajemen tugas, pengelompokan kategori kustom, dan pencatatan riwayat perubahan status otomatis (*activity log*) yang dibangun dengan arsitektur **Next.js Fullstack Modular**.
 
-- **Live Demo:** https://<nama-proyek-kamu>.vercel.app
+- **Live Demo:** https://task-activity-tracker.vercel.app
 - **Video Penjelasan (Demo & Bedah Kode):** <tautan-youtube-unlisted-atau-gdrive-atau-loom>
-- **Koleksi API (Postman):** [docs/postman_collection.json](./docs/postman_collection.json) *(hapus baris ini jika tidak mengekspor JSON)*
 
 ---
 
@@ -68,15 +67,19 @@ src/
 ### Langkah Setup
 1. **Clone repositori dan instal dependensi:**
    ```bash
-   git clone [https://github.com/](https://github.com/)<username>/<nama-repo>.git
-   cd <nama-repo>
+   git clone https://github.com/abdulgani89/task-activity-tracker.git
+   cd task-activity-tracker
    npm install
    ```
 
 2. **Konfigurasi Environment Variables:**
    Salin file `.env.example` menjadi `.env`, lalu isi nilainya:
    ```bash
+   # macOS / Linux / Git Bash
    cp .env.example .env
+
+   # Windows PowerShell
+   Copy-Item .env.example .env
    ```
 
    | Variabel | Keterangan | Contoh |
@@ -128,17 +131,17 @@ Karena proyek ini menggunakan **Next.js Fullstack Monolith**, frontend dan API b
 
 | Halaman Login | Dashboard Daftar Tugas |
 | :---: | :---: |
-| ![Login](./docs/screenshots/01-login.png) | ![Dashboard](./docs/screenshots/02-dashboard.png) |
+| ![Login](.docs/screenshots/login.png) | ![Dashboard](./docs/screenshots/dashboard.png) |
 
 | Detail Tugas & Activity Log | Manajemen Kategori |
 | :---: | :---: |
-| ![Detail & Activity Log](./docs/screenshots/03-task-detail-log.png) | ![Kategori](./docs/screenshots/04-categories.png) |
+| ![Detail & Activity Log](./docs/screenshots/task-detail-log.png) | ![Kategori](./docs/screenshots/categories.png) |
 
 <details>
 <summary>Lihat Tampilan Responsif Mobile</summary>
 <br />
 <p align="center">
-  <img src="./docs/screenshots/05-mobile-view.png" alt="Mobile View" width="320" />
+  <img src="./docs/screenshots/mobile-view.png" alt="Mobile View" width="320" />
 </p>
 </details>
 
