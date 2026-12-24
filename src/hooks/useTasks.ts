@@ -9,7 +9,6 @@ import {
   UpdateTaskPayload,
 } from "@/services/task.service";
 import { ApiClientError } from "@/services/api-client";
-import { useDebounce } from "@/hooks/useDebounce";
 import { PaginationMeta, Task, TaskPriority, TaskStatus } from "@/types/api";
 
 export interface TaskFilterState {
@@ -43,26 +42,45 @@ const DEFAULT_META: PaginationMeta = {
   hasPrevPage: false,
 };
 
+function buildFallbackMeta(
+  currentFilters: TaskFilterState,
+  count: number
+): PaginationMeta {
+  return {
+    ...DEFAULT_META,
+    page: currentFilters.page,
+    limit: currentFilters.limit,
+    totalItems: count,
+    totalPages: count > 0 ? 1 : 0,
+  };
+}
+
+function getTaskErrorMessage(err: unknown) {
+  return err instanceof ApiClientError
+    ? err.message
+    : "Gagal memuat daftar tugas";
+}
+
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>(DEFAULT_META);
   const [searchInput, setSearchInput] = useState("");
-  const debouncedSearch = useDebounce(searchInput, 400);
 
   const [filters, setFilters] = useState<TaskFilterState>(DEFAULT_FILTERS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const requestIdRef = useRef(0);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const committedSearchRef = useRef("");
 
-  // Sinkronkan hasil debounce ke query filters secara atomik (reset page ke 1)
   useEffect(() => {
-    const trimmed = debouncedSearch.trim();
-    setFilters((prev) => {
-      if (prev.search === trimmed) return prev;
-      return { ...prev, search: trimmed, page: 1 };
-    });
-  }, [debouncedSearch]);
+    return () => {
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+      }
+    };
+  }, []);
 
   const fetchTasks = useCallback(async (currentFilters: TaskFilterState) => {
     const requestId = ++requestIdRef.current;
@@ -75,21 +93,11 @@ export function useTasks() {
 
       setTasks(response.data);
       setMeta(
-        response.meta ?? {
-          ...DEFAULT_META,
-          page: currentFilters.page,
-          limit: currentFilters.limit,
-          totalItems: response.data.length,
-          totalPages: response.data.length > 0 ? 1 : 0,
-        }
+        response.meta ?? buildFallbackMeta(currentFilters, response.data.length)
       );
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
-      const message =
-        err instanceof ApiClientError
-          ? err.message
-          : "Gagal memuat daftar tugas";
-      setError(message);
+      setError(getTaskErrorMessage(err));
     } finally {
       if (requestId === requestIdRef.current) {
         setIsLoading(false);
@@ -98,35 +106,105 @@ export function useTasks() {
   }, []);
 
   useEffect(() => {
-    fetchTasks(filters);
-  }, [filters, fetchTasks]);
+    const requestId = ++requestIdRef.current;
 
-  const setStatusFilter = useCallback((status: TaskStatus | "") => {
-    setFilters((prev) => ({ ...prev, status, page: 1 }));
-  }, []);
+    taskApi
+      .list(filters)
+      .then((response) => {
+        if (requestId !== requestIdRef.current) return;
+        setTasks(response.data);
+        setMeta(
+          response.meta ?? buildFallbackMeta(filters, response.data.length)
+        );
+        setError(null);
+      })
+      .catch((err) => {
+        if (requestId !== requestIdRef.current) return;
+        setError(getTaskErrorMessage(err));
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) {
+          setIsLoading(false);
+        }
+      });
+  }, [filters]);
 
-  const setPriorityFilter = useCallback((priority: TaskPriority | "") => {
-    setFilters((prev) => ({ ...prev, priority, page: 1 }));
-  }, []);
+  const updateFilters = useCallback(
+    (updater: (prev: TaskFilterState) => TaskFilterState) => {
+      setIsLoading(true);
+      setError(null);
+      setFilters(updater);
+    },
+    []
+  );
 
-  const setCategoryFilter = useCallback((categoryId: string) => {
-    setFilters((prev) => ({ ...prev, categoryId, page: 1 }));
-  }, []);
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearchInput(value);
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+      }
 
-  const setSort = useCallback((sortBy: TaskSortBy, order: TaskSortOrder) => {
-    setFilters((prev) => ({ ...prev, sortBy, order, page: 1 }));
-  }, []);
+      const trimmed = value.trim();
+      searchTimerRef.current = setTimeout(() => {
+        if (committedSearchRef.current === trimmed) return;
+        committedSearchRef.current = trimmed;
+        updateFilters((prev) => ({ ...prev, search: trimmed, page: 1 }));
+      }, 400);
+    },
+    [updateFilters]
+  );
 
-  const setPage = useCallback((page: number) => {
-    setFilters((prev) => ({ ...prev, page: Math.max(1, page) }));
-  }, []);
+  const setStatusFilter = useCallback(
+    (status: TaskStatus | "") => {
+      updateFilters((prev) => ({ ...prev, status, page: 1 }));
+    },
+    [updateFilters]
+  );
 
-  const setLimit = useCallback((limit: number) => {
-    setFilters((prev) => ({ ...prev, limit, page: 1 }));
-  }, []);
+  const setPriorityFilter = useCallback(
+    (priority: TaskPriority | "") => {
+      updateFilters((prev) => ({ ...prev, priority, page: 1 }));
+    },
+    [updateFilters]
+  );
+
+  const setCategoryFilter = useCallback(
+    (categoryId: string) => {
+      updateFilters((prev) => ({ ...prev, categoryId, page: 1 }));
+    },
+    [updateFilters]
+  );
+
+  const setSort = useCallback(
+    (sortBy: TaskSortBy, order: TaskSortOrder) => {
+      updateFilters((prev) => ({ ...prev, sortBy, order, page: 1 }));
+    },
+    [updateFilters]
+  );
+
+  const setPage = useCallback(
+    (page: number) => {
+      updateFilters((prev) => ({ ...prev, page: Math.max(1, page) }));
+    },
+    [updateFilters]
+  );
+
+  const setLimit = useCallback(
+    (limit: number) => {
+      updateFilters((prev) => ({ ...prev, limit, page: 1 }));
+    },
+    [updateFilters]
+  );
 
   const resetFilters = useCallback(() => {
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+    committedSearchRef.current = "";
     setSearchInput("");
+    setIsLoading(true);
+    setError(null);
     setFilters(DEFAULT_FILTERS);
   }, []);
 
@@ -157,12 +235,12 @@ export function useTasks() {
       await taskApi.remove(id);
       const isLastItemOnPage = tasks.length === 1 && filters.page > 1;
       if (isLastItemOnPage) {
-        setFilters((prev) => ({ ...prev, page: prev.page - 1 }));
+        updateFilters((prev) => ({ ...prev, page: prev.page - 1 }));
       } else {
         await fetchTasks(filters);
       }
     },
-    [fetchTasks, filters, tasks.length]
+    [fetchTasks, filters, tasks.length, updateFilters]
   );
 
   const hasActiveFilters = Boolean(
@@ -180,7 +258,7 @@ export function useTasks() {
     isLoading,
     error,
     hasActiveFilters,
-    setSearchInput,
+    setSearchInput: handleSearchChange,
     setStatusFilter,
     setPriorityFilter,
     setCategoryFilter,

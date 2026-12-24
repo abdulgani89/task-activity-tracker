@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { ApiClientError } from "@/services/api-client";
 import { Category } from "@/types/api";
@@ -18,18 +18,26 @@ export function CategoryFormModal({
   onClose,
   onSubmit,
 }: CategoryFormModalProps) {
-  const [name, setName] = useState("");
+  if (!isOpen) return null;
+
+  return (
+    <CategoryFormModalContent
+      key={editingCategory?.id ?? "new"}
+      editingCategory={editingCategory}
+      onClose={onClose}
+      onSubmit={onSubmit}
+    />
+  );
+}
+
+function CategoryFormModalContent({
+  editingCategory,
+  onClose,
+  onSubmit,
+}: Omit<CategoryFormModalProps, "isOpen">) {
+  const [name, setName] = useState(editingCategory?.name || "");
   const [fieldError, setFieldError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setName(editingCategory?.name || "");
-      setFieldError("");
-    }
-  }, [isOpen, editingCategory]);
-
-  if (!isOpen) return null;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

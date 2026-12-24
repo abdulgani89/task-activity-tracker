@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { ApiClientError } from "@/services/api-client";
 import { CreateTaskPayload } from "@/services/task.service";
@@ -22,41 +22,39 @@ export function TaskFormModal({
   onClose,
   onSubmit,
 }: TaskFormModalProps) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<TaskStatus>("TODO");
-  const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
-  const [dueDate, setDueDate] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  if (!isOpen) return null;
+
+  return (
+    <TaskFormModalContent
+      key={editingTask?.id ?? "new"}
+      editingTask={editingTask}
+      categories={categories}
+      onClose={onClose}
+      onSubmit={onSubmit}
+    />
+  );
+}
+
+function TaskFormModalContent({
+  editingTask,
+  categories,
+  onClose,
+  onSubmit,
+}: Omit<TaskFormModalProps, "isOpen">) {
+  const [title, setTitle] = useState(editingTask?.title ?? "");
+  const [description, setDescription] = useState(editingTask?.description ?? "");
+  const [status, setStatus] = useState<TaskStatus>(editingTask?.status ?? "TODO");
+  const [priority, setPriority] = useState<TaskPriority>(
+    editingTask?.priority ?? "MEDIUM"
+  );
+  const [dueDate, setDueDate] = useState(
+    editingTask ? toDateInputValue(editingTask.dueDate) : ""
+  );
+  const [categoryId, setCategoryId] = useState(editingTask?.categoryId ?? "");
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    if (editingTask) {
-      setTitle(editingTask.title);
-      setDescription(editingTask.description ?? "");
-      setStatus(editingTask.status);
-      setPriority(editingTask.priority);
-      setDueDate(toDateInputValue(editingTask.dueDate));
-      setCategoryId(editingTask.categoryId ?? "");
-    } else {
-      setTitle("");
-      setDescription("");
-      setStatus("TODO");
-      setPriority("MEDIUM");
-      setDueDate("");
-      setCategoryId("");
-    }
-
-    setFieldErrors({});
-    setGeneralError("");
-  }, [isOpen, editingTask]);
-
-  if (!isOpen) return null;
 
   function validateClient(): Record<string, string> {
     const errors: Record<string, string> = {};
