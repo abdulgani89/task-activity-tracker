@@ -18,6 +18,14 @@ function getSecretKey(envVar: string): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
+function shouldUseSecureCookie(): boolean {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  const isLocalHttp =
+    appUrl.startsWith("http://localhost") ||
+    appUrl.startsWith("http://127.0.0.1");
+  return process.env.NODE_ENV === "production" && !isLocalHttp;
+}
+
 export async function signAccessToken(payload: { userId: string; email: string }) {
   const secret = getSecretKey("JWT_ACCESS_SECRET");
   const expiresIn = process.env.JWT_ACCESS_EXPIRES_IN || "15m";
@@ -79,11 +87,11 @@ export function setAuthCookies(
   accessToken: string,
   refreshToken: string
 ) {
-  const isProd = process.env.NODE_ENV === "production";
+  const isSecure = shouldUseSecureCookie();
 
   response.cookies.set(ACCESS_COOKIE_NAME, accessToken, {
     httpOnly: true,
-    secure: isProd,
+    secure: isSecure,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 15, // 15 menit
@@ -91,7 +99,7 @@ export function setAuthCookies(
 
   response.cookies.set(REFRESH_COOKIE_NAME, refreshToken, {
     httpOnly: true,
-    secure: isProd,
+    secure: isSecure,
     sameSite: "lax",
     path: "/api/auth", // Refresh token hanya dikirim ke endpoint /api/auth/*
     maxAge: 60 * 60 * 24 * 7, // 7 hari
@@ -99,11 +107,11 @@ export function setAuthCookies(
 }
 
 export function clearAuthCookies(response: NextResponse) {
-  const isProd = process.env.NODE_ENV === "production";
+  const isSecure = shouldUseSecureCookie();
 
   response.cookies.set(ACCESS_COOKIE_NAME, "", {
     httpOnly: true,
-    secure: isProd,
+    secure: isSecure,
     sameSite: "lax",
     path: "/",
     maxAge: 0,
@@ -111,7 +119,7 @@ export function clearAuthCookies(response: NextResponse) {
 
   response.cookies.set(REFRESH_COOKIE_NAME, "", {
     httpOnly: true,
-    secure: isProd,
+    secure: isSecure,
     sameSite: "lax",
     path: "/api/auth",
     maxAge: 0,
